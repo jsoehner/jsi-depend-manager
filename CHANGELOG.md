@@ -2,6 +2,11 @@
 
 All notable changes to `jsi-depend-manager` are documented in this file.
 
+## [1.1.0] - 2026-12-05
+
+### Added
+- Added `mode: auto-merge` to composite `action.yml` wrapping SHA-pinned `dependabot/fetch-metadata`, `minor`/`patch` auto-merge, Critical/High major security escalation, and Medium easy manual-merge comments so downstream repositories can replace inline `dependabot-auto-merge.yml` workflows with a single thin caller.
+
 ## [1.0.0] - 2026-12-05
 
 ### Added
