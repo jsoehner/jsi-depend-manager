@@ -16,7 +16,7 @@ Orchestrate Dependabot configuration rollout, fleet-wide effectiveness audits, a
 
 1. **Fork Guardrail**: Is the target repository a fork of an active upstream project? If yes, **HALT** — do not open Dependabot PRs or modify default branches on active forks (only adopted forks whose upstream is archived, deleted, or >18 months inactive qualify).
 2. **Test Safety**: Does the repository have automated CI workflows? A repo with zero CI checks can pass GitHub's mergeability check while breaking production — flag it as `No Automated Tests` and block auto-merge.
-3. **PR Storm Prevention**: Does the repo span multiple ecosystems or monorepo subdirectories? Use `directories:` globs, `groups:`, and `multi-ecosystem-groups` with a 4-day `cooldown` so a single fleet rollout does not exhaust CI runners or ingest a zero-day supply-chain compromise.
+3. **PR Storm Prevention**: Does the repo span multiple ecosystems or monorepo subdirectories? Use `directories:` globs, `groups:`, and `multi-ecosystem-groups` with a 7-day `cooldown` so a single fleet rollout does not exhaust CI runners or ingest a zero-day supply-chain compromise.
 4. **Scope & Auth Verification**: Confirm `gh auth status` succeeds and the token holds `repo`, `workflow`, and `security_events` scopes before scanning alerts.
 
 ## Workflow Decision Tree
@@ -77,7 +77,7 @@ python3 scripts/detect_ecosystems.py --repos-file repos.txt --format alerts
    - Existing custom `ignore:` rules and `assignees:` in `.github/dependabot.yml` (preserve them).
    - Conventional Commit enforcement (`commit-lint.yml` / `commitlint.config.*`): include `commit-message: { prefix: "chore(deps)" }` (or `ci(deps)` / `chore(docker)`).
    - ADR governance gates (`scripts/adr_gatekeeper.py` / `docs/adr/`): when modifying `.github/workflows/*.yml` or adding ecosystems like `docker`, author a matching MADR in `docs/adr/` and update `docs/adr/README.md` in the same PR so the ADR gate passes.
-4. Generate `.github/dependabot.yml` using only detected ecosystems (applying `cooldown: default-days: 4`, `groups:` for `minor`/`patch`, and `github-actions` updates **only** when `.github/workflows/*.yml` or `action.yml` exists — omit `github-actions` on `NO_CI` repos).
+4. Generate `.github/dependabot.yml` using only detected ecosystems (applying `cooldown: default-days: 7` on **every** ecosystem to satisfy Semgrep CWE-829, `groups:` for `minor`/`patch`, and `github-actions` updates **only** when `.github/workflows/*.yml` or `action.yml` exists — omit `github-actions` on `NO_CI` repos).
 5. Open a pull request on branch `chore/setup-dependabot` in each eligible repository — never commit directly to the default branch.
 
 ---
@@ -160,7 +160,7 @@ Present results in this exact format:
 | :--- | :--- | :--- |
 | **NEVER** push Dependabot configs or merges to active forked repos | Diverges the fork's default branch from upstream and breaks `gh repo sync` | Run `detect_ecosystems.py` fork check; skip active forks and submit upstream PRs instead |
 | **NEVER** auto-merge `major` version updates or repos with `0` CI checks | Major bumps introduce silent API breaks; zero-check repos report green by default | Gate auto-merge strictly to `semver-minor`/`semver-patch` AND `len(statusCheckRollup) > 0` |
-| **NEVER** omit `cooldown` on public package registries (`npm`, `pip`, `cargo`, `bundler`) | Maliciously hijacked packages are typically detected and yanked within 24–72 hours | Enforce `cooldown: default-days: 4` (security updates bypass cooldown automatically) |
+| **NEVER** omit `cooldown` or set `default-days < 7` on any ecosystem | Maliciously hijacked packages/actions are typically detected and yanked within days; Semgrep CWE-829 flags missing or `< 7` day cooldowns | Enforce `cooldown: default-days: 7` on every ecosystem (security updates bypass cooldown automatically) |
 | **NEVER** pin `dependabot/fetch-metadata` by mutable tag (`@v2`) in auto-merge workflows | Workflows with `contents: write` + `pull-requests: write` are prime tag-hijacking targets | Pin all actions to full 40-character commit SHAs with a trailing version comment |
 | **NEVER** roll out ungrouped configs across polyglot/monorepo fleets | Creates dozens of concurrent PRs per repo, saturating CI runners and causing PR fatigue | Use `groups:` for `minor`/`patch`, `multi-ecosystem-groups`, and `open-pull-requests-limit` |
 | **NEVER** report `0 open alerts` when `dependabot/alerts` returns `403`/`404` | Silently hides disabled security scanning or missing `security_events` token scope | Explicitly report `UNAVAILABLE` and surface remediation steps in the audit table |

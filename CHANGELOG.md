@@ -2,6 +2,16 @@
 
 All notable changes to `jsi-depend-manager` are documented in this file.
 
+## [1.2.0] - 2026-12-05
+
+### Security & Fixed
+- Standardized supply-chain `cooldown: { default-days: 7 }` across **all** 21 ecosystems (including `github-actions`, `docker`, `docker-compose`, `terraform`, `helm`, `devcontainers`, and `gitsubmodule`) in `scripts/detect_ecosystems.py`, `.github/dependabot.yml`, and bundled skill templates to resolve Semgrep OSS `dependabot-missing-cooldown` (CWE-829 / OWASP A08:2021) findings.
+- Enhanced `scripts/validate_dependabot_yml.py` to warn on any `updates` entry omitting `cooldown` or configuring `cooldown.default-days < 7` (or non-integer values).
+
+### Documentation
+- Added hand-drawn visual architecture illustration (`docs/assets/how-it-works.png`), Mermaid workflow diagram, and complete Checks vs. Fixes breakdown (15 checks, 6 automated fixes across 5 modes and 21 ecosystems) to `README.md`.
+- Documented Semgrep `dependabot-missing-cooldown` (CWE-829) remediation in `docs/GOTCHAS.md`.
+
 ## [1.1.1] - 2026-12-05
 
 ### Fixed

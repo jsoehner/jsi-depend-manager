@@ -10,7 +10,7 @@ Complete reference for configuring GitHub Dependabot v2 across all major program
 | :--- | :--- | :--- | :--- | :--- |
 | **Python (pip/Poetry/Pipenv)** | `pip` | `requirements*.txt`, `pyproject.toml`, `setup.py`, `setup.cfg`, `Pipfile`, `poetry.lock` | `python-updates` | Do not pair with `uv` on the same directory if `uv.lock` is authoritative. |
 | **Python (uv)** | `uv` | `uv.lock` (with `pyproject.toml`) | `python-uv-updates` | Native Dependabot ecosystem for `uv` projects; updates `uv.lock` directly. |
-| **JavaScript / TypeScript (npm/Yarn/pnpm)** | `npm` | `package.json`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` | `js-ts-updates` | Handles npm, Yarn (v1–v4), and pnpm automatically. Always apply 4-day `cooldown`. |
+| **JavaScript / TypeScript (npm/Yarn/pnpm)** | `npm` | `package.json`, `package-lock.json`, `yarn.lock`, `pnpm-lock.yaml` | `js-ts-updates` | Handles npm, Yarn (v1–v4), and pnpm automatically. Always apply 7-day `cooldown`. |
 | **JavaScript / TypeScript (Bun)** | `bun` | `bun.lock`, `bun.lockb` (with `package.json`) | `bun-updates` | Use `bun` instead of `npm` when `bun.lock`/`bun.lockb` is the active lockfile. |
 | **Java / Kotlin / Scala (Maven)** | `maven` | `pom.xml` | `java-maven-updates` | For multi-module Maven repos, point to the parent `pom.xml` directory (`/`). |
 | **Java / Kotlin / Android (Gradle)** | `gradle` | `build.gradle`, `build.gradle.kts`, `gradle/libs.versions.toml` | `java-gradle-updates` | Supports Gradle Version Catalogs (`libs.versions.toml`) automatically. |
@@ -35,9 +35,9 @@ Complete reference for configuring GitHub Dependabot v2 across all major program
 ## 2. Grouping, Cooldown & Schedule Design Rules
 
 1. **Supply-Chain Cooldown (`cooldown`)**:
-   - Set `default-days: 4` on all public package ecosystems (`pip`, `uv`, `npm`, `bun`, `maven`, `gradle`, `gomod`, `cargo`, `nuget`, `bundler`, `composer`, `pub`, `mix`, `swift`).
-   - GitHub Dependabot **automatically bypasses cooldown for security updates**, so CVEs are still patched immediately while routine releases age for 96 hours.
-   - Omit or shorten cooldown (`default-days: 2`) on `github-actions` if daily action hygiene is required.
+   - Set `default-days: 7` on **every** `package-ecosystem` entry (including `github-actions`, `docker`, `terraform`, and all public package registries) to satisfy Semgrep's `dependabot-missing-cooldown` (CWE-829) rule.
+   - GitHub Dependabot **automatically bypasses cooldown for security updates**, so CVEs are still patched immediately while routine releases age for 7 days.
+   - Avoid SemVer-specific cooldown keys (`semver-major-days`, `semver-minor-days`, `semver-patch-days`) on non-SemVer ecosystems (`github-actions`, `docker`, `terraform`); use `default-days: 7` only.
 2. **Schedule Cadence & Grouping**:
    - Application ecosystems: `weekly` (`day: "monday"`, `time: "06:00"`, `timezone: "UTC"`) directly on each `updates` block alongside per-ecosystem `groups:` (`update-types: ["minor", "patch"]`).
    - `github-actions`: `daily` (or `weekly` for low-churn repos) with `open-pull-requests-limit: 10`.
@@ -69,6 +69,8 @@ updates:
     schedule:
       interval: "daily"
     open-pull-requests-limit: 10
+    cooldown:
+      default-days: 7
     groups:
       gha-minor-and-patch:
         patterns: ["*"]
@@ -84,7 +86,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       python-updates:
         patterns: ["*"]
@@ -100,7 +102,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       python-uv-updates:
         patterns: ["*"]
@@ -116,7 +118,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       js-ts-updates:
         patterns: ["*"]
@@ -132,7 +134,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       bun-updates:
         patterns: ["*"]
@@ -148,7 +150,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       java-maven-updates:
         patterns: ["*"]
@@ -164,7 +166,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       java-gradle-updates:
         patterns: ["*"]
@@ -180,7 +182,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       go-updates:
         patterns: ["*"]
@@ -196,7 +198,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       rust-updates:
         patterns: ["*"]
@@ -212,7 +214,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       dotnet-updates:
         patterns: ["*"]
@@ -228,7 +230,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       ruby-updates:
         patterns: ["*"]
@@ -244,7 +246,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       php-updates:
         patterns: ["*"]
@@ -260,7 +262,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       swift-updates:
         patterns: ["*"]
@@ -276,7 +278,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       dart-flutter-updates:
         patterns: ["*"]
@@ -292,7 +294,7 @@ updates:
       timezone: "UTC"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       elixir-updates:
         patterns: ["*"]
@@ -359,7 +361,7 @@ updates:
     patterns: ["*"]
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
 
   - package-ecosystem: "npm"
     directory: "/"
@@ -367,7 +369,7 @@ updates:
     patterns: ["*"]
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 4
+      default-days: 7
 ```
 
 ### Template C: Branch PR Rollout Snippet (`gh` CLI)
@@ -405,5 +407,5 @@ gh pr create --repo "$repo" \
   --base "$default_branch" \
   --head "chore/setup-dependabot" \
   --title "chore(deps): standardize Dependabot configuration" \
-  --body "Adds/updates standardized multi-ecosystem Dependabot config with 4-day supply-chain cooldown and minor/patch grouping."
+  --body "Adds/updates standardized multi-ecosystem Dependabot config with 7-day supply-chain cooldown and minor/patch grouping."
 ```

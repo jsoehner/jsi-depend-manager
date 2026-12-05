@@ -38,3 +38,11 @@ Operational issues encountered while rolling out `jsi-depend-manager` across pol
 - In workflows, set `permissions: { security-events: read }` on the `alert-gate` job.
 - Locally, run `gh auth refresh -s security_events`.
 - Enable alerts via `gh api -X PUT repos/<org>/<repo>/vulnerability-alerts`.
+
+## Semgrep `dependabot-missing-cooldown` (CWE-829)
+
+**Symptom:** Semgrep OSS code scanning flags `.github/dependabot.yml` with `package_managers.dependabot.dependabot-missing-cooldown.dependabot-missing-cooldown` on `github-actions` or on entries with `default-days: 4`.
+
+**Cause:** The Semgrep rule requires **every** `package-ecosystem` entry under `updates:` (including `github-actions`, `docker`, and `terraform`) to declare a `cooldown:` block with integer `default-days >= 7`.
+
+**Fix:** Set `cooldown: { default-days: 7 }` on every `updates` entry (do not use SemVer-specific keys like `semver-major-days` on non-SemVer ecosystems such as `github-actions`, `docker`, or `terraform`). Dependabot automatically bypasses cooldown for security updates. Run `scripts/validate_dependabot_yml.py --strict-warnings .github/dependabot.yml` to verify before merge.

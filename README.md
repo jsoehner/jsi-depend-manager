@@ -1,6 +1,6 @@
 # JSI Depend Manager
 
-Composite GitHub Action and CLI for validating `.github/dependabot.yml`, auto-merging safe Dependabot PRs, and prioritizing Dependabot security alerts across 18+ ecosystems.
+Composite GitHub Action and CLI for validating `.github/dependabot.yml`, enforcing 7-day supply-chain cooldowns (Semgrep CWE-829), auto-merging safe Dependabot PRs, and prioritizing Dependabot security alerts across 21 ecosystems.
 
 [![Test & Validate](https://github.com/jsoehner/jsi-depend-manager/actions/workflows/test.yml/badge.svg)](https://github.com/jsoehner/jsi-depend-manager/actions/workflows/test.yml)
 [![Release](https://img.shields.io/github/v/release/jsoehner/jsi-depend-manager)](https://github.com/jsoehner/jsi-depend-manager/releases)
@@ -11,10 +11,57 @@ Maintaining inline Dependabot workflows across dozens of repositories creates dr
 
 ## Features
 
-- **Config Validation (`validate`)**: Checks `.github/dependabot.yml` against Dependabot v2 schema rules before merge, including missing `patterns` on `multi-ecosystem-group` entries and missing `cooldown` warnings.
+- **Config Validation (`validate`)**: Runs 10 schema and security checks on `.github/dependabot.yml` before merge, including missing `patterns` on `multi-ecosystem-group` entries and Semgrep CWE-829 `cooldown.default-days >= 7` enforcement across every ecosystem.
 - **Severity-Tiered Alert Gate (`alert-gate` / `audit`)**: Separates open alerts into Critical/High (priority remediation queue, optional CI failure) and Medium (one-click PR link + `gh pr merge` command), distinguishing `0` alerts from `403`/`404` permission errors.
 - **Hardened Auto-Merge (`auto-merge`)**: Wraps SHA-pinned `dependabot/fetch-metadata`, auto-approves and squash-merges `minor`/`patch` updates once CI passes, escalates Critical/High `major` security PRs, and comments merge guidance on Medium security PRs.
-- **18+ Ecosystem Detection (`generate-config`)**: Detects `pip`, `uv`, `npm`, `bun`, `maven`, `gradle`, `gomod`, `cargo`, `nuget`, `bundler`, `composer`, `swift`, `pub`, `mix`, `github-actions`, `docker`, `docker-compose`, `terraform`, `helm`, `devcontainers`, and `gitsubmodule`, with automatic `uv`/`pip` and `bun`/`npm` deduplication.
+- **21-Ecosystem Detection (`generate-config`)**: Detects `pip`, `uv`, `npm`, `bun`, `maven`, `gradle`, `gomod`, `cargo`, `nuget`, `bundler`, `composer`, `swift`, `pub`, `mix`, `github-actions`, `docker`, `docker-compose`, `terraform`, `helm`, `devcontainers`, and `gitsubmodule`, with automatic `uv`/`pip` and `bun`/`npm` deduplication and 7-day cooldowns on every entry.
+
+## How It Works (15 Checks & 6 Automated Fixes)
+
+![How JSI Depend Manager Works](docs/assets/how-it-works.png)
+
+```mermaid
+flowchart LR
+    Repo["Repository Manifests & PRs<br/>(21 Ecosystems)"] --> Dispatch{"action.yml<br/>(5 Modes)"}
+
+    subgraph Checks["15 Automated Checks"]
+        direction TB
+        C1["validate (10 checks)<br/>Schema, groups, patterns,<br/>7d cooldown (CWE-829)"]
+        C2["generate-config / audit (3 checks)<br/>21 ecosystems, fork/archival,<br/>NO_CI guardrail"]
+        C3["alert-gate / auto-merge (2 checks)<br/>Severity tiers (Crit/High/Med/Low),<br/>PR SemVer + CVSS + CI rollup"]
+    end
+
+    subgraph Fixes["6 Automated Fixes & Remediations"]
+        direction TB
+        F1["Generate schema-valid<br/>dependabot.yml"]
+        F2["Deduplicate uv/pip &<br/>bun/npm manifests"]
+        F3["Inject 7d cooldown &<br/>minor/patch grouping"]
+        F4["Auto-approve & squash-merge<br/>safe minor/patch PRs"]
+        F5["Block major PRs & post<br/>CVSS/GHSA triage comments"]
+        F6["Emit merge commands &<br/>lockfile upgrade hints"]
+    end
+
+    Dispatch -->|validate| C1
+    Dispatch -->|generate-config / audit| C2
+    Dispatch -->|alert-gate / auto-merge| C3
+
+    C1 -.->|Pass / Warn| F1
+    C2 --> F1
+    C2 --> F2
+    C2 --> F3
+    C3 -->|minor / patch + CI green| F4
+    C3 -->|major / CVSS| F5
+    C3 -->|open alerts| F6
+```
+
+### Coverage Breakdown
+
+| Category | Count | What `jsi-depend-manager` Covers |
+| :--- | :---: | :--- |
+| **Schema & Security Checks (`validate`)** | **10** | Root YAML mapping, `version: 2`, non-empty `updates`, required `package-ecosystem`, `directory`/`directories` exclusivity, duplicate `(ecosystem, directory)`, `multi-ecosystem-groups` schedule, `multi-ecosystem-group` reference integrity, required sibling `patterns`, and Semgrep CWE-829 `cooldown.default-days >= 7` on every ecosystem. |
+| **Repo Hygiene Checks (`generate-config` / `audit`)** | **3** | 21-ecosystem manifest scan, active-fork / archived-repo guardrail (>18 months inactivity threshold), and `NO_CI` workflow detection. |
+| **Alert & PR Checks (`alert-gate` / `audit` / `auto-merge`)** | **2** | Severity-tiered Dependabot alert query (with `403`/`404` vs `0` distinction) and PR metadata inspection (SemVer bump, CVSS, alert-state, CI check rollup). |
+| **Automated Fixes & Remediations** | **6** | (1) Generate compliant `.github/dependabot.yml`, (2) deduplicate `uv`/`pip` & `bun`/`npm`, (3) inject `cooldown: default-days: 7` + `minor`/`patch` groups + `patterns: ["*"]`, (4) auto-approve & squash-merge passing `minor`/`patch` PRs, (5) block `major` auto-merge with CVSS/GHSA triage comments, (6) output copy-paste `gh pr merge` & lockfile upgrade remediation queues. |
 
 ## Quick Start
 
@@ -111,6 +158,7 @@ python3 scripts/detect_ecosystems.py --repos-file repos.txt --format alerts
 - **[Floating Major Tags Triggering `release.yml`](docs/GOTCHAS.md#floating-major-tags-triggering-releaseyml):** Use `tags: ['v*.*.*']` instead of `'v*'` so floating aliases like `v1` do not fail SemVer release checks.
 - **[`NO_CI` Repositories and `github-actions`](docs/GOTCHAS.md#no_ci-repositories-and-github-actions):** Omit `package-ecosystem: github-actions` on repos without workflows or `action.yml` to avoid `dependency_file_not_found`.
 - **[`403` on Dependabot Alerts API](docs/GOTCHAS.md#403-on-dependabot-alerts-api):** Grant `security-events: read` in workflows (or `gh auth refresh -s security_events` locally) so alerts report real counts instead of `UNAVAILABLE`.
+- **[Semgrep `dependabot-missing-cooldown` (CWE-829)](docs/GOTCHAS.md#semgrep-dependabot-missing-cooldown-cwe-829):** Set `cooldown: { default-days: 7 }` on every `updates` entry (including `github-actions`, `docker`, and `terraform`).
 
 See [docs/GOTCHAS.md](docs/GOTCHAS.md) for root causes and full remediation steps.
 
