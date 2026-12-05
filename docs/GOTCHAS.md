@@ -46,3 +46,19 @@ Operational issues encountered while rolling out `jsi-depend-manager` across pol
 **Cause:** The Semgrep rule requires **every** `package-ecosystem` entry under `updates:` (including `github-actions`, `docker`, and `terraform`) to declare a `cooldown:` block with integer `default-days >= 7`.
 
 **Fix:** Set `cooldown: { default-days: 7 }` on every `updates` entry (do not use SemVer-specific keys like `semver-major-days` on non-SemVer ecosystems such as `github-actions`, `docker`, or `terraform`). Dependabot automatically bypasses cooldown for security updates. Run `scripts/validate_dependabot_yml.py --strict-warnings .github/dependabot.yml` to verify before merge.
+
+## Commitlint Failing on Dependabot PR Bodies (`body-max-line-length`)
+
+**Symptom:** `commit-lint.yml` fails on Dependabot PRs with `body's lines must not be longer than 100 characters [body-max-line-length]`.
+
+**Cause:** Dependabot commit bodies include long Markdown compare URLs (>150 chars), which violate the default `@commitlint/config-conventional` 100-character body limit.
+
+**Fix:** Add a root `commitlint.config.mjs` that sets `'header-max-length': [2, 'always', 150]` and disables `'body-max-line-length'` and `'footer-max-line-length'`.
+
+## `GitHub Actions is not permitted to approve pull requests`
+
+**Symptom:** `auto-merge` fails on `gh pr review --approve` with `GraphQL: GitHub Actions is not permitted to approve pull requests. (addPullRequestReview)`.
+
+**Cause:** The repository setting **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** is disabled (GitHub's default).
+
+**Fix:** As of `v1.2.1`, `auto-merge` treats approval failure as a non-fatal warning and still enables `gh pr merge --auto --squash`. If your branch protection rules require an approving review, enable **Allow GitHub Actions to create and approve pull requests** in repository settings (or via `gh api -X PUT repos/<org>/<repo>/actions/permissions/workflow -F can_approve_pull_request_reviews=true`).

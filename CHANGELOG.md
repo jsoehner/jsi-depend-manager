@@ -2,6 +2,15 @@
 
 All notable changes to `jsi-depend-manager` are documented in this file.
 
+## [1.2.1] - 2026-12-05
+
+### Fixed
+- Added `commitlint.config.mjs` (relaxing `header-max-length` to 150 and disabling `body-max-line-length` / `footer-max-line-length`) so Dependabot PR commits with long compare URLs pass `commit-lint.yml`.
+- Hardened `mode: auto-merge` in `action.yml` and `.github/workflows/dependabot-auto-merge.yml` so `gh pr review --approve` emits a non-fatal warning instead of aborting `gh pr merge --auto --squash` when *"Allow GitHub Actions to create and approve pull requests"* is disabled.
+
+### Documentation
+- Documented `commitlint` Dependabot body-length configuration and Actions PR approval permissions in `docs/GOTCHAS.md`.
+
 ## [1.2.0] - 2026-12-05
 
 ### Security & Fixed

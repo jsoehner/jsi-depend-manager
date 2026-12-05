@@ -73,7 +73,9 @@ runs:
         PR_URL: ${{ github.event.pull_request.html_url }}
         GH_TOKEN: ${{ inputs.github-token }}
       run: |
-        gh pr review --approve "$PR_URL"
+        if ! gh pr review --approve "$PR_URL"; then
+          echo "::warning::Could not auto-approve PR (enable 'Allow GitHub Actions to create and approve pull requests' in repository settings if branch protection requires an approval). Proceeding with auto-merge."
+        fi
         gh pr merge --auto --squash "$PR_URL"
 
     - name: Label and guide manual review for major or security updates
