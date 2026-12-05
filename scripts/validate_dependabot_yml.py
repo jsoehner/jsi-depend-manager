@@ -7,7 +7,7 @@ Catches common configuration errors before merge, including:
 - Missing `directory` / `directories` or `schedule` (when not in a multi-ecosystem-group)
 - Invalid `schedule.interval` values
 - Duplicate `package-ecosystem` + `directory` entries
-- Advisory warnings for missing `cooldown` on public registries
+- Advisory warnings for missing `cooldown` or `cooldown.default-days < 7` (aligned with Semgrep CWE-829)
 """
 
 from __future__ import annotations
@@ -20,10 +20,7 @@ from typing import Any
 import yaml
 
 VALID_INTERVALS = {"daily", "weekly", "monthly", "quarterly", "semiannually", "yearly", "cron"}
-COOLDOWN_RECOMMENDED = {
-    "pip", "uv", "npm", "bun", "maven", "gradle", "gomod",
-    "cargo", "nuget", "bundler", "composer", "swift", "pub", "mix",
-}
+MIN_COOLDOWN_DAYS = 7
 
 
 def validate_config(data: Any) -> tuple[list[str], list[str]]:
@@ -102,10 +99,19 @@ def validate_config(data: Any) -> tuple[list[str], list[str]]:
                     "when 'multi-ecosystem-group' is not set."
                 )
 
-        if eco in COOLDOWN_RECOMMENDED and "cooldown" not in entry:
+        cooldown = entry.get("cooldown")
+        if not isinstance(cooldown, dict):
             warnings.append(
-                f"{prefix} ({eco}) omits 'cooldown' (recommend default-days: 4 for public registries)."
+                f"{prefix} ({eco}) omits 'cooldown' "
+                f"(recommend default-days: {MIN_COOLDOWN_DAYS} to satisfy Semgrep CWE-829 cooldown policy)."
             )
+        else:
+            default_days = cooldown.get("default-days")
+            if isinstance(default_days, bool) or not isinstance(default_days, int) or default_days < MIN_COOLDOWN_DAYS:
+                warnings.append(
+                    f"{prefix} ({eco}) sets cooldown.default-days={default_days!r} "
+                    f"(must be integer >= {MIN_COOLDOWN_DAYS} to satisfy Semgrep CWE-829 cooldown policy)."
+                )
 
     return errors, warnings
 

@@ -6,6 +6,8 @@ updates:
     schedule:
       interval: "daily"
     open-pull-requests-limit: 10
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci(deps)"
     groups:
@@ -24,7 +26,7 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     cooldown:
-      default-days: 4
+      default-days: 7
     groups:
       python-updates:
         patterns: ["*"]

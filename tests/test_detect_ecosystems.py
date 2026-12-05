@@ -37,12 +37,16 @@ def test_match_paths_polyglot_and_deduplication() -> None:
 
 
 def test_render_default_yaml_passes_validator() -> None:
-    yml_text = de.render_dependabot_yaml({"github-actions": ["/"], "pip": ["/"], "npm": ["/web"]})
+    yml_text = de.render_dependabot_yaml(
+        {"github-actions": ["/"], "pip": ["/"], "npm": ["/web"], "docker": ["/"]}
+    )
     data = yaml.safe_load(yml_text)
     errors, warnings = validate_config(data)
     assert errors == []
     assert warnings == []
     assert "multi-ecosystem-groups" not in data
+    for entry in data["updates"]:
+        assert entry["cooldown"]["default-days"] == 7
 
 
 def test_render_multi_ecosystem_group_includes_required_patterns() -> None:

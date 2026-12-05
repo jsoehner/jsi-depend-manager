@@ -46,6 +46,7 @@ ECOSYSTEM_RULES: list[tuple[str, str, list[str], bool]] = [
 ]
 
 ABANDONED_THRESHOLD_DAYS = 548  # ~18 months
+DEFAULT_COOLDOWN_DAYS = 7
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "target", "dist", "build", "__pycache__", "vendor"}
 
 
@@ -420,6 +421,8 @@ def render_dependabot_yaml(
                 "    schedule:",
                 '      interval: "daily"',
                 "    open-pull-requests-limit: 10",
+                "    cooldown:",
+                f"      default-days: {DEFAULT_COOLDOWN_DAYS}",
                 "    groups:",
                 f"      {group_key}:",
                 '        patterns: ["*"]',
@@ -432,7 +435,7 @@ def render_dependabot_yaml(
                 '    patterns: ["*"]',
                 "    open-pull-requests-limit: 10",
                 "    cooldown:",
-                "      default-days: 4",
+                f"      default-days: {DEFAULT_COOLDOWN_DAYS}",
                 "",
             ])
         elif supports_cooldown:
@@ -444,7 +447,7 @@ def render_dependabot_yaml(
                 '      timezone: "UTC"',
                 "    open-pull-requests-limit: 10",
                 "    cooldown:",
-                "      default-days: 4",
+                f"      default-days: {DEFAULT_COOLDOWN_DAYS}",
                 "    groups:",
                 f"      {group_key}:",
                 '        patterns: ["*"]',
@@ -456,6 +459,8 @@ def render_dependabot_yaml(
                 "    schedule:",
                 '      interval: "weekly"',
                 "    open-pull-requests-limit: 5",
+                "    cooldown:",
+                f"      default-days: {DEFAULT_COOLDOWN_DAYS}",
                 "    groups:",
                 f"      {group_key}:",
                 '        patterns: ["*"]',

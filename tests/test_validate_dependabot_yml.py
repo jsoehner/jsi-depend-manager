@@ -20,12 +20,13 @@ def test_missing_patterns_with_multi_ecosystem_group_fails() -> None:
                 "package-ecosystem": "github-actions",
                 "directory": "/",
                 "schedule": {"interval": "daily"},
+                "cooldown": {"default-days": 7},
             },
             {
                 "package-ecosystem": "pip",
                 "directory": "/",
                 "multi-ecosystem-group": "all-minor-and-patch",
-                "cooldown": {"default-days": 4},
+                "cooldown": {"default-days": 7},
             },
         ],
     }
@@ -48,7 +49,7 @@ def test_multi_ecosystem_group_with_patterns_passes() -> None:
                 "directory": "/",
                 "multi-ecosystem-group": "all-deps",
                 "patterns": ["*"],
-                "cooldown": {"default-days": 4},
+                "cooldown": {"default-days": 7},
             }
         ],
     }
@@ -63,3 +64,33 @@ def test_repo_own_dependabot_yml_is_valid() -> None:
     errors, warnings = validate_config(data)
     assert errors == []
     assert warnings == []
+
+
+def test_missing_or_short_cooldown_warns() -> None:
+    cfg = {
+        "version": 2,
+        "updates": [
+            {
+                "package-ecosystem": "github-actions",
+                "directory": "/",
+                "schedule": {"interval": "daily"},
+            },
+            {
+                "package-ecosystem": "cargo",
+                "directory": "/wasm-agent",
+                "schedule": {"interval": "weekly"},
+                "cooldown": {"default-days": 4},
+            },
+            {
+                "package-ecosystem": "npm",
+                "directory": "/dist/pkg",
+                "schedule": {"interval": "weekly"},
+                "cooldown": {"default-days": 7},
+            },
+        ],
+    }
+    errors, warnings = validate_config(cfg)
+    assert errors == []
+    assert len(warnings) == 2
+    assert any("github-actions" in w and "omits 'cooldown'" in w for w in warnings)
+    assert any("cargo" in w and "default-days=4" in w for w in warnings)
