@@ -2,6 +2,15 @@
 
 All notable changes to `jsi-depend-manager` are documented in this file.
 
+## [1.1.1] - 2026-12-05
+
+### Fixed
+- Restricted `release.yml` and `sbom-cbom.yml` tag triggers from `v*` to `v*.*.*` so floating major alias tags (`v1`) do not trigger SemVer release failures.
+
+### Documentation
+- Rewrote `README.md` with complete action input/output tables, SHA-pinned workflow examples, and status badges.
+- Added `docs/GOTCHAS.md` covering `multi-ecosystem-group`/`patterns`, floating major tag triggers, `NO_CI` repos, and `security-events` permissions.
+
 ## [1.1.0] - 2026-12-05
 
 ### Added
