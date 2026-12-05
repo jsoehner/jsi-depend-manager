@@ -1,0 +1,111 @@
+name: 'JSI Depend Manager: Multi-Language Dependabot Governance & Alert Remediation'
+description: 'Validates .github/dependabot.yml, detects 18+ ecosystems, and runs severity-tiered Dependabot alert gating (Critical/High priority + Medium easy manual PR acceptance).'
+author: 'jsoehner'
+branding:
+  icon: 'shield'
+  color: 'green'
+
+inputs:
+  mode:
+    description: 'Execution mode: alert-gate, validate, generate-config, or audit'
+    required: false
+    default: 'alert-gate'
+  repo:
+    description: 'Target GitHub repository slug (org/repo). Defaults to github.repository.'
+    required: false
+    default: ''
+  config-path:
+    description: 'Path to Dependabot configuration file for validate mode'
+    required: false
+    default: '.github/dependabot.yml'
+  fail-on-critical-high:
+    description: 'Fail the workflow step if any open Critical or High Dependabot alerts exist (alert-gate mode)'
+    required: false
+    default: 'false'
+  multi-ecosystem-group:
+    description: 'Optional multi-ecosystem group name for generate-config mode (automatically emits required patterns)'
+    required: false
+    default: ''
+  python-version:
+    description: 'Python version for running jsi-depend-manager scripts'
+    required: false
+    default: '3.12'
+  github-token:
+    description: 'GitHub token with security_events:read and pull-requests:read (and contents:read)'
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  critical-count:
+    description: 'Number of open Critical Dependabot alerts'
+    value: ${{ steps.run.outputs.critical-count }}
+  high-count:
+    description: 'Number of open High Dependabot alerts'
+    value: ${{ steps.run.outputs.high-count }}
+  medium-count:
+    description: 'Number of open Medium Dependabot alerts'
+    value: ${{ steps.run.outputs.medium-count }}
+  low-count:
+    description: 'Number of open Low Dependabot alerts'
+    value: ${{ steps.run.outputs.low-count }}
+  config-valid:
+    description: 'Whether .github/dependabot.yml passed validation (true/false)'
+    value: ${{ steps.run.outputs.config-valid }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install PyYAML for config validation
+      if: inputs.mode == 'validate'
+      shell: bash
+      run: python3 -m pip install --quiet "PyYAML>=6.0.2"
+
+    - name: Run JSI Depend Manager
+      id: run
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_REPO: ${{ inputs.repo || github.repository }}
+        INPUT_CONFIG_PATH: ${{ inputs.config-path }}
+        INPUT_FAIL_ON_CRIT_HIGH: ${{ inputs.fail-on-critical-high }}
+        INPUT_MULTI_GROUP: ${{ inputs.multi-ecosystem-group }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        case "$INPUT_MODE" in
+          validate)
+            if python3 "$ACTION_PATH/scripts/validate_dependabot_yml.py" "$INPUT_CONFIG_PATH"; then
+              echo "config-valid=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "config-valid=false" >> "$GITHUB_OUTPUT"
+              exit 1
+            fi
+            ;;
+          generate-config)
+            ARGS=(--local "." --format yaml)
+            if [[ -n "$INPUT_MULTI_GROUP" ]]; then
+              ARGS+=(--multi-ecosystem-group "$INPUT_MULTI_GROUP")
+            fi
+            python3 "$ACTION_PATH/scripts/detect_ecosystems.py" "${ARGS[@]}"
+            ;;
+          audit)
+            python3 "$ACTION_PATH/scripts/detect_ecosystems.py" --repo "$INPUT_REPO" --format alerts | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
+            ;;
+          alert-gate)
+            ARGS=(--repo "$INPUT_REPO")
+            if [[ "$INPUT_FAIL_ON_CRIT_HIGH" == "true" ]]; then
+              ARGS+=(--fail-on-critical-high)
+            fi
+            python3 "$ACTION_PATH/scripts/evaluate_alerts.py" "${ARGS[@]}"
+            ;;
+          *)
+            echo "::error::Unsupported mode '$INPUT_MODE'. Use alert-gate, validate, generate-config, or audit." >&2
+            exit 1
+            ;;
+        esac

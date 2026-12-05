@@ -1,0 +1,52 @@
+name: Dependabot Guard (Reusable Workflow)
+
+on:
+  workflow_call:
+    inputs:
+      config-path:
+        description: 'Path to .github/dependabot.yml'
+        required: false
+        type: string
+        default: '.github/dependabot.yml'
+      fail-on-critical-high:
+        description: 'Fail workflow if any Critical or High Dependabot alerts are open'
+        required: false
+        type: boolean
+        default: false
+      validate-config:
+        description: 'Validate .github/dependabot.yml schema rules'
+        required: false
+        type: boolean
+        default: true
+      check-alerts:
+        description: 'Run severity-tiered Dependabot alert check'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pull-requests: read
+  security-events: read
+
+jobs:
+  dependabot-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate .github/dependabot.yml
+        if: inputs.validate-config
+        uses: jsoehner/jsi-depend-manager@main
+        with:
+          mode: validate
+          config-path: ${{ inputs.config-path }}
+
+      - name: Severity-tiered Dependabot alert check
+        if: inputs.check-alerts
+        uses: jsoehner/jsi-depend-manager@main
+        with:
+          mode: alert-gate
+          fail-on-critical-high: ${{ inputs.fail-on-critical-high }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}

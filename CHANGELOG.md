@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to `jsi-depend-manager` are documented in this file.
+
+## [1.0.0] - 2026-12-05
+
+### Added
+- Promoted `jsi-depend-manager` from `skills-backup` to a standalone composite GitHub Action and reusable workflow repository.
+- Composite `action.yml` supporting `alert-gate`, `validate`, `generate-config`, and `audit` modes.
+- Reusable workflow `.github/workflows/dependabot-guard.yml` and hardened `.github/workflows/dependabot-auto-merge.yml` with CVSS/alert-state awareness.
+- `scripts/validate_dependabot_yml.py` to validate `.github/dependabot.yml` before merge (including catching missing `patterns` when `multi-ecosystem-group` is set).
+- `scripts/evaluate_alerts.py` for severity-tiered Dependabot security alert gating (Critical/High priority removal + Medium easy manual PR acceptance summary).
+- Full Repository Governance baseline (`CONTRIBUTING.md`, PR template, `commit-lint.yml`, `security-testing.yml`, dual-engine `sbom-cbom.yml`, `release.yml`, and `pytest` test suite).
+
+### Fixed
+- Fixed Dependabot v2 schema bug where `multi-ecosystem-group` was emitted without the required sibling `patterns:` property (`The property '#/updates/<N>/patterns' is required when 'multi-ecosystem-group' is set`). Default config generation now uses per-ecosystem `schedule:` + `groups:`, while opt-in `--multi-ecosystem-group` emits schema-valid `patterns: ["*"]`.
