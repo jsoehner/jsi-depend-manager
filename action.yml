@@ -18,6 +18,10 @@ inputs:
     description: 'Path to Dependabot configuration file for validate mode'
     required: false
     default: '.github/dependabot.yml'
+  strict-warnings:
+    description: 'Treat advisory warnings (such as missing cooldown or default-days < 7) as errors in validate mode'
+    required: false
+    default: 'false'
   fail-on-critical-high:
     description: 'Fail the workflow step if any open Critical or High Dependabot alerts exist (alert-gate mode)'
     required: false
@@ -119,6 +123,7 @@ runs:
         INPUT_MODE: ${{ inputs.mode }}
         INPUT_REPO: ${{ inputs.repo || github.repository }}
         INPUT_CONFIG_PATH: ${{ inputs.config-path }}
+        INPUT_STRICT_WARNINGS: ${{ inputs.strict-warnings }}
         INPUT_FAIL_ON_CRIT_HIGH: ${{ inputs.fail-on-critical-high }}
         INPUT_MULTI_GROUP: ${{ inputs.multi-ecosystem-group }}
         ACTION_PATH: ${{ github.action_path }}
@@ -126,7 +131,11 @@ runs:
         set -euo pipefail
         case "$INPUT_MODE" in
           validate)
-            if python3 "$ACTION_PATH/scripts/validate_dependabot_yml.py" "$INPUT_CONFIG_PATH"; then
+            ARGS=("$INPUT_CONFIG_PATH")
+            if [[ "$INPUT_STRICT_WARNINGS" == "true" ]]; then
+              ARGS=(--strict-warnings "${ARGS[@]}")
+            fi
+            if python3 "$ACTION_PATH/scripts/validate_dependabot_yml.py" "${ARGS[@]}"; then
               echo "config-valid=true" >> "$GITHUB_OUTPUT"
             else
               echo "config-valid=false" >> "$GITHUB_OUTPUT"

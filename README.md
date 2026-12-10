@@ -86,9 +86,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jsoehner/jsi-depend-manager@a7e261255c8310474f45108fbbb9994c69b5626b # v1.1.0
+      - uses: jsoehner/jsi-depend-manager@6acdbd2da492ee0c96197b2896c90d0fe1cc43a0 # v1.2.1
         with:
           mode: validate
+          strict-warnings: 'true'
 
   alert-gate:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -98,7 +99,7 @@ jobs:
       pull-requests: read
       security-events: read
     steps:
-      - uses: jsoehner/jsi-depend-manager@a7e261255c8310474f45108fbbb9994c69b5626b # v1.1.0
+      - uses: jsoehner/jsi-depend-manager@6acdbd2da492ee0c96197b2896c90d0fe1cc43a0 # v1.2.1
         with:
           mode: alert-gate
           fail-on-critical-high: 'false'
@@ -113,7 +114,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: jsoehner/jsi-depend-manager@a7e261255c8310474f45108fbbb9994c69b5626b # v1.1.0
+      - uses: jsoehner/jsi-depend-manager@6acdbd2da492ee0c96197b2896c90d0fe1cc43a0 # v1.2.1
         with:
           mode: auto-merge
 ```
@@ -127,6 +128,7 @@ jobs:
 | `mode` | `alert-gate` | Execution mode: `alert-gate`, `validate`, `generate-config`, `audit`, or `auto-merge`. |
 | `repo` | `github.repository` | Target `org/repo` slug for `alert-gate` and `audit`. |
 | `config-path` | `.github/dependabot.yml` | Dependabot config path for `validate`. |
+| `strict-warnings` | `false` | Fail `validate` on advisory warnings (e.g., missing `cooldown` or `default-days < 7`). |
 | `fail-on-critical-high` | `false` | Exit non-zero in `alert-gate` mode if any Critical or High alert is open. |
 | `multi-ecosystem-group` | `""` | Optional group name for `generate-config` (emits required `patterns: ["*"]`). |
 | `python-version` | `3.12` | Python runtime version for non-`auto-merge` modes. |

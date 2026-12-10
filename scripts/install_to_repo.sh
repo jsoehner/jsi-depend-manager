@@ -12,6 +12,6 @@ python3 "${SCRIPT_DIR}/detect_ecosystems.py" --local "${TARGET_DIR}" --format ya
   > "${TARGET_DIR}/.github/dependabot.yml"
 
 echo "[INFO] Validating generated ${TARGET_DIR}/.github/dependabot.yml..."
-python3 "${SCRIPT_DIR}/validate_dependabot_yml.py" "${TARGET_DIR}/.github/dependabot.yml"
+python3 "${SCRIPT_DIR}/validate_dependabot_yml.py" --strict-warnings "${TARGET_DIR}/.github/dependabot.yml"
 
 echo "[OK] Generated and validated ${TARGET_DIR}/.github/dependabot.yml."

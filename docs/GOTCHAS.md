@@ -45,7 +45,9 @@ Operational issues encountered while rolling out `jsi-depend-manager` across pol
 
 **Cause:** The Semgrep rule requires **every** `package-ecosystem` entry under `updates:` (including `github-actions`, `docker`, and `terraform`) to declare a `cooldown:` block with integer `default-days >= 7`.
 
-**Fix:** Set `cooldown: { default-days: 7 }` on every `updates` entry (do not use SemVer-specific keys like `semver-major-days` on non-SemVer ecosystems such as `github-actions`, `docker`, or `terraform`). Dependabot automatically bypasses cooldown for security updates. Run `scripts/validate_dependabot_yml.py --strict-warnings .github/dependabot.yml` to verify before merge.
+**Fix:** Set `cooldown: { default-days: 7 }` on every `updates` entry (do not use SemVer-specific keys like `semver-major-days` on non-SemVer ecosystems such as `github-actions`, `docker`, or `terraform`). Dependabot automatically bypasses cooldown for security updates. Run `scripts/validate_dependabot_yml.py --strict-warnings .github/dependabot.yml` (or set `strict-warnings: 'true'` in `validate` mode) to catch regressions before merge.
+
+**Why Dependabot does not fix this automatically:** Dependabot only monitors dependency manifests/lockfiles for package version updates and Dependabot CVE alerts—it does not read or remediate GitHub Code Scanning (SAST/Semgrep) alerts, and it never opens PRs to edit its own `.github/dependabot.yml` configuration file.
 
 ## Commitlint Failing on Dependabot PR Bodies (`body-max-line-length`)
 

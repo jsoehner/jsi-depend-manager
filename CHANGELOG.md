@@ -2,6 +2,16 @@
 
 All notable changes to `jsi-depend-manager` are documented in this file.
 
+## [Unreleased]
+
+### Added
+- `strict-warnings` input on `action.yml` (`validate` mode) so workflows can fail CI on advisory warnings such as missing `cooldown` or `cooldown.default-days < 7`.
+
+### Changed
+- Updated `scripts/install_to_repo.sh` to validate generated `.github/dependabot.yml` files with `--strict-warnings`.
+- Updated `README.md` Quick Start examples to pin `v1.2.1` (`6acdbd2da492ee0c96197b2896c90d0fe1cc43a0`) with `strict-warnings: 'true'` and synced `pyproject.toml` version to `1.2.1`.
+- Expanded `docs/GOTCHAS.md` to explain why Dependabot does not auto-remediate Semgrep Code Scanning alerts on `.github/dependabot.yml`.
+
 ## [1.2.1] - 2026-12-05
 
 ### Fixed

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jsi-depend-manager"
-version = "1.0.0"
+version = "1.2.1"
 description = "Multi-language GitHub Dependabot fleet manager, config validator, and severity-tiered security alert remediation action."
 readme = "README.md"
 requires-python = ">=3.10"
