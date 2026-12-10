@@ -2,7 +2,7 @@
 
 All notable changes to `jsi-depend-manager` are documented in this file.
 
-## [Unreleased]
+## [1.2.2] - 2026-12-10
 
 ### Added
 - `strict-warnings` input on `action.yml` (`validate` mode) so workflows can fail CI on advisory warnings such as missing `cooldown` or `cooldown.default-days < 7`.
